@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Расписание — Виджет 4x2</title>
+  <style>
+    :root {
+      --bg-card: linear-gradient(145deg, rgba(26, 27, 30, 0.96), rgba(14, 15, 17, 0.98));
+      --border-card: rgba(255, 255, 255, 0.12);
+      --divider: rgba(255, 255, 255, 0.07);
+      --text-pure: #FFFFFF;
+      --text-primary: #F5F5F7;
+      --text-secondary: #D1D1D6;
+      --text-muted: #8E8E93;
+      --pill-bg: rgba(255, 255, 255, 0.08);
+      --pill-border: rgba(255, 255, 255, 0.14);
+      --track-bg: rgba(255, 255, 255, 0.1);
+      --badge-inv-bg: #F5F5F7;
+      --badge-inv-text: #121316;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Roboto", "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+      -webkit-user-select: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .widget {
+      width: 100%;
+      height: 100%;
+      min-width: 300px;
+      min-height: 150px;
+      background: var(--bg-card);
+      border-radius: 22px;
+      border: 1px solid var(--border-card);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.08),
+        inset 0 -8px 20px rgba(0, 0, 0, 0.35);
+      padding: 12px 15px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+
+    /* Шапка */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+      flex-shrink: 0;
+      gap: 8px;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .title {
+      color: var(--text-primary);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+
+    .day-tag {
+      display: none;
+      background: var(--pill-bg);
+      border: 1px solid var(--pill-border);
+      color: var(--text-secondary);
+      font-size: 9.5px;
+      font-weight: 600;
+      padding: 1.5px 5px;
+      border-radius: 5px;
+      letter-spacing: 0.1px;
+      white-space: nowrap;
+    }
+
+    .day-tag.visible {
+      display: inline-block;
+    }
+
+    .date {
+      color: var(--text-muted);
+      font-size: 11.5px;
+      font-weight: 500;
+      line-height: 1.1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Основная сетка 2 колонки */
+    .content {
+      display: grid;
+      grid-template-columns: 1.28fr 1fr;
+      flex: 1;
+      min-height: 0;
+      align-items: stretch;
+    }
+
+    /* Левая колонка: уроки */
+    .lessons-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2.5px;
+      padding-right: 10px;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .lesson-row {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      position: relative;
+      padding-left: 8px;
+      line-height: 1.2;
+      transition: opacity 0.2s ease;
+    }
+
+    .lesson-row.past {
+      opacity: 0.42;
+    }
+
+    .lesson-row.active::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--text-pure);
+    }
+
+    .lesson-time {
+      font-variant-numeric: tabular-nums;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 500;
+      width: 33px;
+      flex-shrink: 0;
+      letter-spacing: -0.2px;
+    }
+
+    .lesson-row.active .lesson-time {
+      color: var(--text-secondary);
+    }
+
+    .lesson-name {
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      letter-spacing: -0.15px;
+    }
+
+    .lesson-row.active .lesson-name {
+      color: var(--text-pure);
+      font-weight: 700;
+    }
+
+    .lessons-empty {
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 500;
+      padding-left: 8px;
+    }
+
+    /* Правая колонка: звонки */
+    .bells-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding-left: 12px;
+      border-left: 1px solid var(--divider);
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .info-block {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-width: 0;
+    }
+
+    .info-label-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-bottom: 3px;
+      min-width: 0;
+    }
+
+    .icon-svg {
+      width: 12.5px;
+      height: 12.5px;
+      flex-shrink: 0;
+      display: block;
+    }
+
+    .icon-muted {
+      color: var(--text-secondary);
+    }
+
+    .icon-bright {
+      color: var(--text-primary);
+    }
+
+    .info-label {
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.1;
+    }
+
+    .value-main {
+      color: var(--text-pure);
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1.05;
+      letter-spacing: -0.5px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .value-main.dimmed {
+      color: var(--text-muted);
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.2px;
+    }
+
+    .value-pill {
+      color: var(--text-pure);
+      font-size: 22px;
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -0.5px;
+      font-variant-numeric: tabular-nums;
+      background: var(--pill-bg);
+      border: 1px solid var(--pill-border);
+      border-radius: 8px;
+      padding: 2px 7px;
+      display: inline-block;
+      align-self: flex-start;
+      white-space: nowrap;
+    }
+
+    .value-pill.compact {
+      font-size: 18px;
+      padding: 3px 7px;
+    }
+
+    /* Прогресс текущего урока */
+    .progress-track {
+      width: 100%;
+      height: 3px;
+      background: var(--track-bg);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 5px;
+    }
+
+    .progress-track.hidden {
+      opacity: 0.25;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--text-primary);
+      border-radius: 99px;
+      transition: width 0.4s ease;
+    }
+
+    .sub-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 3px;
+      min-height: 13px;
+    }
+
+    .sub-text {
+      color: var(--text-muted);
+      font-size: 10.5px;
+      font-weight: 500;
+      line-height: 1.1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .urgent-badge {
+      display: none;
+      background: var(--badge-inv-bg);
+      color: var(--badge-inv-text);
+      font-size: 9px;
+      font-weight: 800;
+      padding: 1.5px 4.5px;
+      border-radius: 4px;
+      line-height: 1.1;
+      letter-spacing: -0.1px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .urgent-badge.visible {
+      display: inline-block;
+    }
+
+    @media (max-height: 158px) {
+      .widget { padding: 9px 12px; }
+      .header { margin-bottom: 4px; }
+      .lessons-col { gap: 1.5px; }
+      .lesson-name { font-size: 11.5px; }
+      .value-main, .value-pill { font-size: 19px; }
+      .value-pill.compact { font-size: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="widget" id="widgetRoot">
+    <!-- Шапка -->
+    <header class="header">
+      <div class="header-left">
+        <span class="title">Расписание</span>
+        <span class="day-tag" id="dayTag">Завтра</span>
+      </div>
+      <span class="date" id="headerDate">—</span>
+    </header>
+
+    <!-- Контент -->
+    <section class="content">
+      <!-- Левая колонка: уроки -->
+      <div class="lessons-col" id="lessonsList"></div>
+
+      <!-- Правая колонка: звонки -->
+      <div class="bells-col">
+        <!-- Верхний блок: до звонка с урока -->
+        <div class="info-block">
+          <div class="info-label-row">
+            <svg class="icon-svg icon-muted" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm7-6v-5a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2Z" />
+            </svg>
+            <span class="info-label" id="endLabel">С урока</span>
+          </div>
+          <div class="value-main" id="endValue">—</div>
+          <div class="progress-track hidden" id="lessonProgressTrack">
+            <div class="progress-fill" id="lessonProgressFill"></div>
+          </div>
+        </div>
+
+        <!-- Нижний блок: до звонка на урок -->
+        <div class="info-block">
+          <div class="info-label-row">
+            <svg class="icon-svg icon-bright" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm1 10.41 3.3 3.3-1.42 1.41L11 13.24V6h2Z" />
+            </svg>
+            <span class="info-label" id="startLabel">На урок</span>
+          </div>
+          <div class="value-pill" id="startValue">—</div>
+          <div class="sub-row">
+            <span class="urgent-badge" id="urgentBadge">Скоро!</span>
+            <span class="sub-text" id="startSub">—</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    /**
+     * =========================================================================
+     * НАСТРОЙКИ ВИДЖЕТА (РЕДАКТИРУЙ ЗДЕСЬ)
+     * =========================================================================
+     */
+    const WIDGET_CONFIG = {
+      // Длительность одного урока в минутах
+      lessonDurationMinutes: 45,
+
+      // Приглушать прошедшие уроки
+      dimPastLessons: true,
+
+      // Сколько максимум строк уроков показывать
+      maxVisibleLessons: 7,
+
+      // За сколько минут до звонка на урок показывать бейдж "Скоро!"
+      urgentMinutesThreshold: 3,
+
+      // Расписание звонков (время начала каждого слота)
+      bells: [
+        "08:30", // 1 урок (08:30–09:15)
+        "09:30", // 2 урок (09:30–10:15)
+        "10:30", // 3 урок (10:30–11:15)
+        "11:35", // 4 урок (11:35–12:20)
+        "12:40", // 5 урок (12:40–13:25)
+        "13:35", // 6 урок (13:35–14:20)
+        "14:30", // 7 урок (14:30–15:15)
+        "15:20"  // 8 слот (15:20–16:05)
+      ],
+
+      // Расписание по дням недели:
+      // 1 = Пн, 2 = Вт, 3 = Ср, 4 = Чт, 5 = Пт, 6 = Сб, 0 = Вс
+      // null — пустой слот (окно)
+      schedule: {
+        1: ["Классный час", "Информатика", "Геометрия", "Английский", "Алгебра", "История", "ИЗО"],
+        2: ["Русский язык", "История", "Литература", "Физкультура", "Физика", "Алгебра", "Английский"],
+        3: ["Биология", "Английский", "Русский язык", "География", "Геометрия", "Русский язык"],
+        4: ["Труд", "Труд", "Алгебра", "Английский", "Физкультура", "География", null, "Мои горизонты"],
+        5: ["Вероятность и ст.", "Музыка", "История", "Русский язык", "Литература", "Английский", "Физика"],
+        6: [],
+        0: []
+      },
+
+      // Как часто обновлять таймеры (мс)
+      refreshIntervalMs: 5000
+    };
+
+    /**
+     * =========================================================================
+     * СЛУЖЕБНАЯ ЛОГИКА
+     * =========================================================================
+     */
+    const DAYS_RU = [
+      "Воскресенье", "Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота"
+    ];
+
+    const DAYS_SHORT_RU = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
+
+    const MONTHS_GENITIVE_RU = [
+      "января", "февраля", "марта", "апреля", "мая", "июня",
+      "июля", "августа", "сентября", "октября", "ноября", "декабря"
+    ];
+
+    function timeToMinutes(hhmm) {
+      const [h, m] = hhmm.split(":").map(Number);
+      return h * 60 + m;
+    }
+
+    function formatRussianDate(dateObj) {
+      return `${DAYS_RU[dateObj.getDay()]}, ${dateObj.getDate()} ${MONTHS_GENITIVE_RU[dateObj.getMonth()]}`;
+    }
+
+    function formatDurationMinutes(totalMinutes) {
+      if (totalMinutes <= 0) return "<1 мин";
+      if (totalMinutes < 60) return `${totalMinutes} мин`;
+      if (totalMinutes < 1440) {
+        const h = Math.floor(totalMinutes / 60);
+        const m = totalMinutes % 60;
+        return m === 0 ? `${h}ч` : `${h}ч ${m}м`;
+      }
+      const d = Math.floor(totalMinutes / 1440);
+      const h = Math.floor((totalMinutes % 1440) / 60);
+      return h === 0 ? `${d}д` : `${d}д ${h}ч`;
+    }
+
+    function getLessonsForDate(dateObj) {
+      const raw = WIDGET_CONFIG.schedule[dateObj.getDay()] || [];
+      const dur = WIDGET_CONFIG.lessonDurationMinutes;
+      const items = [];
+
+      for (let i = 0; i < Math.min(raw.length, WIDGET_CONFIG.bells.length); i++) {
+        const subject = raw[i];
+        if (!subject) continue;
+        const startStr = WIDGET_CONFIG.bells[i];
+        const startMin = timeToMinutes(startStr);
+        items.push({
+          index: i,
+          subject,
+          startStr,
+          startMin,
+          endMin: startMin + dur
+        });
+      }
+      return items;
+    }
+
+    function resolveScheduleDay(now) {
+      const nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+      const todayItems = getLessonsForDate(now);
+
+      if (todayItems.length > 0) {
+        const lastEndSec = todayItems[todayItems.length - 1].endMin * 60;
+        if (nowSec < lastEndSec) {
+          return { dateObj: now, items: todayItems, isToday: true, daysOffset: 0 };
+        }
+      }
+
+      for (let offset = 1; offset <= 7; offset++) {
+        const nextDate = new Date(now.getTime());
+        nextDate.setDate(now.getDate() + offset);
+        const nextItems = getLessonsForDate(nextDate);
+        if (nextItems.length > 0) {
+          return { dateObj: nextDate, items: nextItems, isToday: false, daysOffset: offset };
+        }
+      }
+
+      return { dateObj: now, items: [], isToday: true, daysOffset: 0 };
+    }
+
+    function renderSchedule(now) {
+      const headerDateEl = document.getElementById("headerDate");
+      const dayTagEl = document.getElementById("dayTag");
+      const listEl = document.getElementById("lessonsList");
+
+      const resolved = resolveScheduleDay(now);
+      const nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+
+      headerDateEl.textContent = formatRussianDate(resolved.dateObj);
+
+      if (!resolved.isToday) {
+        dayTagEl.textContent = resolved.daysOffset === 1 ? "Завтра" : DAYS_SHORT_RU[resolved.dateObj.getDay()];
+        dayTagEl.classList.add("visible");
+      } else {
+        dayTagEl.classList.remove("visible");
+      }
+
+      listEl.innerHTML = "";
+
+      if (resolved.items.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "lessons-empty";
+        empty.textContent = "Уроков нет";
+        listEl.appendChild(empty);
+        return;
+      }
+
+      const visibleItems = resolved.items.slice(0, WIDGET_CONFIG.maxVisibleLessons);
+      let activeAssigned = false;
+
+      for (const item of visibleItems) {
+        const row = document.createElement("div");
+        row.className = "lesson-row";
+
+        if (resolved.isToday) {
+          if (nowSec >= item.endMin * 60) {
+            if (WIDGET_CONFIG.dimPastLessons) row.classList.add("past");
+          } else if (!activeAssigned) {
+            row.classList.add("active");
+            activeAssigned = true;
+          }
+        }
+
+        const timeSpan = document.createElement("span");
+        timeSpan.className = "lesson-time";
+        timeSpan.textContent = item.startStr;
+
+        const nameSpan = document.createElement("span");
+        nameSpan.className = "lesson-name";
+        nameSpan.textContent = item.subject;
+
+        row.appendChild(timeSpan);
+        row.appendChild(nameSpan);
+        listEl.appendChild(row);
+      }
+    }
+
+    function findNextSchoolLesson(now) {
+      const nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+      const todayItems = getLessonsForDate(now);
+
+      for (const item of todayItems) {
+        if (item.startMin * 60 > nowSec) {
+          const diffSec = item.startMin * 60 - nowSec;
+          return {
+            item,
+            diffMin: Math.ceil(diffSec / 60),
+            daysOffset: 0,
+            dateObj: now
+          };
+        }
+      }
+
+      for (let offset = 1; offset <= 7; offset++) {
+        const nextDate = new Date(now.getTime());
+        nextDate.setDate(now.getDate() + offset);
+        const nextItems = getLessonsForDate(nextDate);
+        if (nextItems.length > 0) {
+          const first = nextItems[0];
+          const diffSec = offset * 86400 + first.startMin * 60 - nowSec;
+          return {
+            item: first,
+            diffMin: Math.ceil(diffSec / 60),
+            daysOffset: offset,
+            dateObj: nextDate
+          };
+        }
+      }
+
+      return null;
+    }
+
+    function renderBellTimers(now) {
+      const endLabelEl = document.getElementById("endLabel");
+      const endValueEl = document.getElementById("endValue");
+      const progressTrackEl = document.getElementById("lessonProgressTrack");
+      const progressFillEl = document.getElementById("lessonProgressFill");
+
+      const startLabelEl = document.getElementById("startLabel");
+      const startValueEl = document.getElementById("startValue");
+      const urgentBadgeEl = document.getElementById("urgentBadge");
+      const startSubEl = document.getElementById("startSub");
+
+      const nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+      const todayItems = getLessonsForDate(now);
+
+      // 1. Блок "До звонка с урока"
+      const currentLesson = todayItems.find(
+        (item) => nowSec >= item.startMin * 60 && nowSec < item.endMin * 60
+      );
+
+      if (currentLesson) {
+        const totalSec = (currentLesson.endMin - currentLesson.startMin) * 60;
+        const leftSec = currentLesson.endMin * 60 - nowSec;
+        const leftMin = Math.ceil(leftSec / 60);
+        const pct = Math.min(100, Math.max(0, ((totalSec - leftSec) / totalSec) * 100));
+
+        endLabelEl.textContent = "С урока";
+        endValueEl.textContent = leftSec <= 59 ? "<1 мин" : `${leftMin} мин`;
+        endValueEl.classList.remove("dimmed");
+
+        progressTrackEl.classList.remove("hidden");
+        progressFillEl.style.width = `${pct.toFixed(1)}%`;
+      } else {
+        const hasMoreToday = todayItems.some((item) => item.startMin * 60 > nowSec);
+        const hasStartedToday = todayItems.some((item) => item.endMin * 60 <= nowSec);
+
+        endLabelEl.textContent = "С урока";
+        endValueEl.classList.add("dimmed");
+        progressTrackEl.classList.add("hidden");
+        progressFillEl.style.width = "0%";
+
+        if (hasMoreToday && hasStartedToday) {
+          endValueEl.textContent = "Перемена";
+        } else if (hasMoreToday) {
+          endValueEl.textContent = "До уроков";
+        } else {
+          endValueEl.textContent = "Отдых";
+        }
+      }
+
+      // 2. Блок "До звонка на урок"
+      const next = findNextSchoolLesson(now);
+
+      if (!next) {
+        startLabelEl.textContent = "На урок";
+        startValueEl.textContent = "—";
+        startValueEl.classList.remove("compact");
+        urgentBadgeEl.classList.remove("visible");
+        startSubEl.textContent = "Нет уроков";
+        return;
+      }
+
+      const formatted = formatDurationMinutes(next.diffMin);
+      startValueEl.textContent = formatted;
+      startValueEl.classList.toggle("compact", formatted.length >= 6);
+              if (next.daysOffset === 0) {
+        startLabelEl.textContent = "На урок";
+        const isUrgent = !currentLesson && next.diffMin <= WIDGET_CONFIG.urgentMinutesThreshold;
+        urgentBadgeEl.classList.toggle("visible", isUrgent);
+        startSubEl.textContent = `${next.item.subject} · ${next.item.startStr}`;
+      } else {
+        startLabelEl.textContent = next.daysOffset === 1 ? "Завтра" : DAYS_SHORT_RU[next.dateObj.getDay()];
+        urgentBadgeEl.classList.remove("visible");
+        startSubEl.textContent = `${next.item.subject} · ${next.item.startStr}`;
+      }
+    }
+
+    function updateWidget() {
+      const now = new Date();
+      renderSchedule(now);
+      renderBellTimers(now);
+    }
+
+    updateWidget();
+    setInterval(updateWidget, WIDGET_CONFIG.refreshIntervalMs);
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) updateWidget();
+    });
+  </script>
+</body>
+</html>
+
